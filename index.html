@@ -71,10 +71,8 @@
             font-family: inherit;
         }
         .btn-sync { background: linear-gradient(135deg, #2979ff, #00b0ff); color: white; flex: 2; }
-        .btn-sync:hover { opacity: 0.9; }
         .btn-reset { background-color: #ff5252; color: white; flex: 1; }
         .btn-export { background: linear-gradient(135deg, #00c853, #00e676); color: #000; margin-top: 10px; }
-        .btn-export:hover { opacity: 0.9; }
         canvas {
             width: 100%;
             background: #000;
@@ -101,7 +99,6 @@
     <h2>✨ সিনেমাটিক লিরিক্স ও মোশন গ্রাফিক্স স্টুডিও</h2>
 
     <div class="container">
-        <!-- বাম পাশ: কন্ট্রোল প্যানেল -->
         <div class="controls">
             <label>১. MP3 অডিও বা MP4 ভিডিও আপলোড করুন:</label>
             <input type="file" id="mediaInput" accept="audio/*,video/*">
@@ -184,13 +181,15 @@
             <div class="sync-list" id="syncList">সিঙ্ক করা সময়ের তালিকা এখানে দেখা যাবে...</div>
         </div>
 
-        <!-- ডান পাশ: প্রিভিউ প্যানেল -->
         <div class="preview">
             <canvas id="videoCanvas" width="1280" height="720"></canvas>
             <video id="mediaPlayer" controls></video>
         </div>
     </div>
 
+    <!-- দুটি আলাদা JS ফাইল যুক্ত করা হলো -->
+    <script src="graphics.js"></script>
     <script src="app.js"></script>
 </body>
 </html>
+
