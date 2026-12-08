@@ -1,12 +1,319 @@
 <!DOCTYPE html>
 <html lang="bn">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>অফলাইন বাংলা AI অটো ডাবিং</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+    <meta charset="UTF-8">
+    <title>Custom Stanza & Subtitle Video Creator</title>
+    <style>
+        body {
+            font-family: 'SolaimanLipi', 'Kalpurush', Arial, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h2 { color: #4CAF50; margin-bottom: 15px; }
+        .container {
+            display: flex;
+            gap: 20px;
+            max-width: 1200px;
+            width: 100%;
+            flex-wrap: wrap;
+        }
+        .controls, .preview {
+            background: #1e1e1e;
+            padding: 20px;
+            border-radius: 10px;
+            flex: 1;
+            min-width: 340px;
+        }
+        label { display: block; margin-top: 12px; font-weight: bold; color: #bbb; font-size: 14px; }
+        input[type="file"], textarea, select, input[type="number"], input[type="color"] {
+            width: 100%;
+            padding: 8px;
+            margin-top: 5px;
+            background: #2c2c2c;
+            border: 1px solid #444;
+            color: white;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+        textarea { height: 180px; font-size: 15px; line-height: 1.5; }
+        .row { display: flex; gap: 10px; }
+        .row > div { flex: 1; }
+        button {
+            margin-top: 15px;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: bold;
+            width: 100%;
+        }
+        .btn-sync { background-color: #2196F3; color: white; }
+        .btn-sync:hover { background-color: #0b7dda; }
+        .btn-export { background-color: #4CAF50; color: white; }
+        .btn-export:hover { background-color: #45a049; }
+        canvas {
+            width: 100%;
+            background: #000;
+            border-radius: 8px;
+            border: 1px solid #333;
+        }
+        video { width: 100%; margin-top: 10px; }
+        .status { margin-top: 10px; color: #ffeb3b; font-size: 14px; }
+        .hint { font-size: 12px; color: #888; margin-top: 4px; }
+    </style>
+</head>
+<body>
+
+    <h2>🎬 কাস্টম স্তবক (Stanza) ও সাবটাইটেল ভিডিও মেকার</h2>
+
+    <div class="container">
+        <!-- বাম পাশ: কন্ট্রোল প্যানেল -->
+        <div class="controls">
+            <label>১. অডিও বা ভিডিও ফাইল আপলোড করুন:</label>
+            <input type="file" id="mediaInput" accept="audio/*,video/*">
+
+            <label>২. কবিতা বা লিরিক্স লিখুন:</label>
+            <textarea id="lyricsInput" placeholder="প্রথম স্তবকের ১ম লাইন&#10;প্রথম স্তবকের ২য় লাইন&#10;&#10;দ্বিতীয় স্তবকের ১ম লাইন&#10;দ্বিতীয় স্তবকের ২য় লাইন"></textarea>
+            <div class="hint">* প্রতিটি স্তবকের পর একটি ফাঁকা লাইন (Double Enter) দিন।</div>
+
+            <div class="row">
+                <div>
+                    <label>ফন্ট সাইজ (px):</label>
+                    <input type="number" id="fontSize" value="36">
+                </div>
+                <div>
+                    <label>লাইন স্পেসিং (গ্যাপ):</label>
+                    <input type="number" id="lineSpacing" value="18" min="0" max="100">
+                </div>
+            </div>
+
+            <div class="row">
+                <div>
+                    <label>টেক্সটের অবস্থান:</label>
+                    <select id="textPosition">
+                        <option value="center">মাঝখানে (Center)</option>
+                        <option value="bottom">নিচে (Bottom)</option>
+                        <option value="top">উপরে (Top)</option>
+                    </select>
+                </div>
+                <div>
+                    <label>ফন্ট স্টাইল:</label>
+                    <select id="fontWeight">
+                        <option value="bold">Bold (মোটা)</option>
+                        <option value="normal">Normal (সাধারণ)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row">
+                <div>
+                    <label>টেক্সটের রঙ:</label>
+                    <input type="color" id="textColor" value="#ffffff">
+                </div>
+                <div>
+                    <label>ব্যাকগ্রাউন্ড রঙ (অডিওর জন্য):</label>
+                    <input type="color" id="bgColor" value="#1a472a">
+                </div>
+            </div>
+
+            <button class="btn-sync" id="syncBtn">⏱️ পরের স্তবক সিঙ্ক করুন (Spacebar)</button>
+            <button class="btn-export" id="exportBtn">💾 ভিডিও রেকর্ড ও ডাউনলোড করুন</button>
+            <div class="status" id="statusText">স্ট্যাটাস: মিডিয়া ফাইল আপলোড করুন</div>
+        </div>
+
+        <!-- ডান পাশ: প্রিভিউ প্যানেল -->
+        <div class="preview">
+            <canvas id="videoCanvas" width="1280" height="720"></canvas>
+            <video id="mediaPlayer" controls></video>
+        </div>
+    </div>
+
+    <!-- জাভাস্ক্রিপ্ট ফাইল লিংক করা হলো -->
+    <script src="app.js"></script>
+</body>
 </html>
+const mediaInput = document.getElementById('mediaInput');
+const lyricsInput = document.getElementById('lyricsInput');
+const mediaPlayer = document.getElementById('mediaPlayer');
+const canvas = document.getElementById('videoCanvas');
+const ctx = canvas.getContext('2d');
+const syncBtn = document.getElementById('syncBtn');
+const exportBtn = document.getElementById('exportBtn');
+const statusText = document.getElementById('statusText');
+
+let stanzas = [];
+let syncedData = [];
+let currentIndex = 0;
+let isVideo = false;
+let audioSourceConnected = false;
+
+// ১. মিডিয়া ফাইল লোড করা
+mediaInput.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    mediaPlayer.src = url;
+    isVideo = file.type.startsWith('video/');
+    statusText.innerText = "ফাইল লোড হয়েছে। লিরিক্স লিখে Play চাপুন।";
+});
+
+// ২. ফাঁকা লাইন (Double Enter) অনুযায়ী স্তবক ভাগ করা
+function parseStanzas() {
+    const rawText = lyricsInput.value.trim();
+    if (!rawText) {
+        stanzas = [];
+        return;
+    }
+    stanzas = rawText.split(/\n\s*\n/).map(block => 
+        block.split('\n').map(l => l.trim()).filter(l => l !== '')
+    ).filter(block => block.length > 0);
+}
+
+lyricsInput.addEventListener('input', function() {
+    parseStanzas();
+    syncedData = [];
+    currentIndex = 0;
+});
+
+// ৩. টাইম সিঙ্কিং ফাংশন
+function syncNextStanza() {
+    if (stanzas.length === 0) {
+        alert("আগে লিরিক্স বক্সে টেক্সট লিখুন!");
+        return;
+    }
+    if (currentIndex < stanzas.length) {
+        syncedData.push({
+            time: mediaPlayer.currentTime,
+            lines: stanzas[currentIndex]
+        });
+        const previewLine = stanzas[currentIndex][0];
+        statusText.innerText = `স্তবক সিঙ্ক হয়েছে (${currentIndex + 1}/${stanzas.length}): "${previewLine}..."`;
+        currentIndex++;
+    } else {
+        statusText.innerText = "সব স্তবক সিঙ্ক করা শেষ! এখন ভিডিও ডাউনলোড করতে পারেন।";
+    }
+}
+
+syncBtn.addEventListener('click', syncNextStanza);
+document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && document.activeElement !== lyricsInput) {
+        e.preventDefault();
+        syncNextStanza();
+    }
+});
+
+// ৪. ক্যানভাসে ফ্রেম আঁকা (Render Loop)
+function drawFrame() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // ব্যাকগ্রাউন্ড বা ভিডিও আঁকা
+    if (isVideo && mediaPlayer.readyState >= 2) {
+        ctx.drawImage(mediaPlayer, 0, 0, canvas.width, canvas.height);
+    } else {
+        ctx.fillStyle = document.getElementById('bgColor').value;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // বর্তমান সময়ের স্তবক খুঁজে বের করা
+    const currentTime = mediaPlayer.currentTime;
+    let activeLines = null;
+    for (let i = 0; i < syncedData.length; i++) {
+        if (currentTime >= syncedData[i].time) {
+            activeLines = syncedData[i].lines;
+        }
+    }
+
+    // পুরো স্তবক এবং লাইন স্পেসিং অনুযায়ী আঁকা
+    if (activeLines && activeLines.length > 0) {
+        const fontSize = parseInt(document.getElementById('fontSize').value) || 36;
+        const lineSpacing = parseInt(document.getElementById('lineSpacing').value) || 0;
+        const fontWeight = document.getElementById('fontWeight').value;
+        const textColor = document.getElementById('textColor').value;
+        const position = document.getElementById('textPosition').value;
+
+        ctx.font = `${fontWeight} ${fontSize}px 'SolaimanLipi', 'Kalpurush', Arial, sans-serif`;
+        ctx.fillStyle = textColor;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        ctx.shadowColor = "rgba(0,0,0,0.85)";
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetX = 2;
+        ctx.shadowOffsetY = 2;
+
+        const lineHeight = fontSize + lineSpacing;
+        const totalBlockHeight = activeLines.length * lineHeight - lineSpacing;
+
+        let startY;
+        if (position === 'center') {
+            startY = (canvas.height - totalBlockHeight) / 2 + fontSize / 2;
+        } else if (position === 'top') {
+            startY = 80 + fontSize / 2;
+        } else {
+            startY = canvas.height - totalBlockHeight - 60 + fontSize / 2;
+        }
+
+        activeLines.forEach((line, index) => {
+            const yPos = startY + (index * lineHeight);
+            ctx.fillText(line, canvas.width / 2, yPos);
+        });
+
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 0;
+    }
+
+    requestAnimationFrame(drawFrame);
+}
+drawFrame();
+
+// ৫. ভিডিও এক্সপোর্ট ও ডাউনলোড
+exportBtn.addEventListener('click', () => {
+    if (!mediaPlayer.src) return alert("আগে অডিও বা ভিডিও আপলোড করুন!");
+    
+    mediaPlayer.currentTime = 0;
+    mediaPlayer.play();
+    statusText.innerText = "ভিডিও রেকর্ড হচ্ছে... শেষ হওয়া পর্যন্ত অপেক্ষা করুন।";
+
+    const canvasStream = canvas.captureStream(30);
+    
+    if (!audioSourceConnected) {
+        const audioCtx = new AudioContext();
+        const source = audioCtx.createMediaElementSource(mediaPlayer);
+        const dest = audioCtx.createMediaStreamDestination();
+        source.connect(dest);
+        source.connect(audioCtx.destination);
+        window.combinedAudioTrack = dest.stream.getAudioTracks()[0];
+        audioSourceConnected = true;
+    }
+
+    const combinedStream = new MediaStream([
+        ...canvasStream.getVideoTracks(),
+        window.combinedAudioTrack
+    ]);
+
+    const recorder = new MediaRecorder(combinedStream, { mimeType: 'video/webm' });
+    const chunks = [];
+
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'stanza-video.webm';
+        a.click();
+        statusText.innerText = "ডাউনলোড সম্পন্ন হয়েছে!";
+    };
+
+    recorder.start();
+    mediaPlayer.onended = () => {
+        recorder.stop();
+    };
+});
