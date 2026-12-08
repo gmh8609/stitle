@@ -4,8 +4,10 @@ const mediaPlayer = document.getElementById('mediaPlayer');
 const canvas = document.getElementById('videoCanvas');
 const ctx = canvas.getContext('2d');
 const syncBtn = document.getElementById('syncBtn');
+const resetBtn = document.getElementById('resetBtn');
 const exportBtn = document.getElementById('exportBtn');
 const statusText = document.getElementById('statusText');
+const syncList = document.getElementById('syncList');
 
 let stanzas = [];
 let syncedData = [];
@@ -13,14 +15,14 @@ let currentIndex = 0;
 let isVideo = false;
 let audioSourceConnected = false;
 
-// ১. মিডিয়া ফাইল লোড করা
+// ১. অডিও বা ভিডিও ফাইল লোড করা
 mediaInput.addEventListener('change', function(e) {
     const file = e.target.files[0];
     if (!file) return;
     const url = URL.createObjectURL(file);
     mediaPlayer.src = url;
     isVideo = file.type.startsWith('video/');
-    statusText.innerText = "ফাইল লোড হয়েছে। লিরিক্স লিখে Play চাপুন।";
+    statusText.innerText = "ফাইল লোড হয়েছে। লিরিক্স লিখে Play চাপুন এবং গানের সাথে সিঙ্ক করুন।";
 });
 
 // ২. ফাঁকা লাইন (Double Enter) অনুযায়ী স্তবক ভাগ করা
@@ -37,27 +39,55 @@ function parseStanzas() {
 
 lyricsInput.addEventListener('input', function() {
     parseStanzas();
+    resetSync();
+});
+
+// রিসেট ফাংশন
+function resetSync() {
     syncedData = [];
     currentIndex = 0;
+    syncList.innerHTML = "সিঙ্ক করা সময়ের তালিকা এখানে দেখা যাবে...";
+    statusText.innerText = `মোট ${stanzas.length}টি স্তবক পাওয়া গেছে। গান প্লে করে সিঙ্ক শুরু করুন।`;
+}
+resetBtn.addEventListener('click', () => {
+    mediaPlayer.currentTime = 0;
+    resetSync();
 });
+
+// সময়কে মিনিট:সেকেন্ড ফরম্যাটে দেখানো
+function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = (sec % 60).toFixed(1);
+    return `${m}:${s < 10 ? '0' : ''}${s}`;
+}
 
 // ৩. টাইম সিঙ্কিং ফাংশন
 function syncNextStanza() {
     if (stanzas.length === 0) {
-        alert("আগে লিরিক্স বক্সে টেক্সট লিখুন!");
-        return;
+        parseStanzas();
+        if (stanzas.length === 0) return alert("আগে লিরিক্স বক্সে টেক্সট লিখুন!");
     }
     if (currentIndex < stanzas.length) {
+        const currentTime = mediaPlayer.currentTime;
         syncedData.push({
-            time: mediaPlayer.currentTime,
+            time: currentTime,
             lines: stanzas[currentIndex]
         });
+        
+        updateSyncListUI();
         const previewLine = stanzas[currentIndex][0];
-        statusText.innerText = `স্তবক সিঙ্ক হয়েছে (${currentIndex + 1}/${stanzas.length}): "${previewLine}..."`;
+        statusText.innerText = `সিঙ্ক হয়েছে (${currentIndex + 1}/${stanzas.length}): "${previewLine}..."`;
         currentIndex++;
     } else {
-        statusText.innerText = "সব স্তবক সিঙ্ক করা শেষ! এখন ভিডিও ডাউনলোড করতে পারেন।";
+        statusText.innerText = "সব স্তবক সিঙ্ক করা শেষ! এখন ভিডিও প্লে করে প্রিভিউ দেখুন বা ডাউনলোড করুন।";
     }
+}
+
+function updateSyncListUI() {
+    syncList.innerHTML = syncedData.map((item, idx) => 
+        `<div class="sync-item"><span><b>#${idx + 1}</b> ${item.lines[0].substring(0, 25)}...</span> <span>⏱️ ${formatTime(item.time)}</span></div>`
+    ).join('');
+    syncList.scrollTop = syncList.scrollHeight;
 }
 
 syncBtn.addEventListener('click', syncNextStanza);
@@ -68,7 +98,7 @@ document.addEventListener('keydown', (e) => {
     }
 });
 
-// ৪. ক্যানভাসে ফ্রেম আঁকা (Render Loop)
+// ৪. ক্যানভাসে অ্যানিমেশনসহ ফ্রেম আঁকা (Render Loop)
 function drawFrame() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -80,35 +110,61 @@ function drawFrame() {
         ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
 
-    // বর্তমান সময়ের স্তবক খুঁজে বের করা
+    // বর্তমান সময়ের সক্রিয় স্তবক খুঁজে বের করা
     const currentTime = mediaPlayer.currentTime;
-    let activeLines = null;
+    let activeItem = null;
     for (let i = 0; i < syncedData.length; i++) {
         if (currentTime >= syncedData[i].time) {
-            activeLines = syncedData[i].lines;
+            activeItem = syncedData[i];
         }
     }
 
-    // পুরো স্তবক এবং লাইন স্পেসিং অনুযায়ী আঁকা
-    if (activeLines && activeLines.length > 0) {
-        const fontSize = parseInt(document.getElementById('fontSize').value) || 36;
+    // অ্যানিমেশন ক্যালকুলেশন ও টেক্সট আঁকা
+    if (activeItem && activeItem.lines.length > 0) {
+        const fontSize = parseInt(document.getElementById('fontSize').value) || 38;
         const lineSpacing = parseInt(document.getElementById('lineSpacing').value) || 0;
         const fontWeight = document.getElementById('fontWeight').value;
+        const fontFamily = document.getElementById('fontFamily').value;
         const textColor = document.getElementById('textColor').value;
         const position = document.getElementById('textPosition').value;
+        const animType = document.getElementById('animationType').value;
 
-        ctx.font = `${fontWeight} ${fontSize}px 'SolaimanLipi', 'Kalpurush', Arial, sans-serif`;
+        // স্তবক শুরু হওয়ার পর কত সময় পার হয়েছে (অ্যানিমেশন ডিউরেশন: 0.6 সেকেন্ড)
+        const elapsed = currentTime - activeItem.time;
+        const animDuration = 0.6;
+        const progress = Math.min(1, Math.max(0, elapsed / animDuration));
+        // Smooth ease-out curve
+        const ease = 1 - Math.pow(1 - progress, 3);
+
+        ctx.save();
+
+        // অ্যানিমেশন ইফেক্ট প্রয়োগ
+        let yOffset = 0;
+        if (animType === 'fade') {
+            ctx.globalAlpha = ease;
+        } else if (animType === 'slideUp') {
+            ctx.globalAlpha = ease;
+            yOffset = (1 - ease) * 35; // নিচ থেকে ৩৫ পিক্সেল উপরে উঠবে
+        } else if (animType === 'zoom') {
+            ctx.globalAlpha = ease;
+            const scale = 0.85 + (0.15 * ease);
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.scale(scale, scale);
+            ctx.translate(-canvas.width / 2, -canvas.height / 2);
+        }
+
+        ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
         ctx.fillStyle = textColor;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
         ctx.shadowColor = "rgba(0,0,0,0.85)";
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 12;
         ctx.shadowOffsetX = 2;
         ctx.shadowOffsetY = 2;
 
         const lineHeight = fontSize + lineSpacing;
-        const totalBlockHeight = activeLines.length * lineHeight - lineSpacing;
+        const totalBlockHeight = activeItem.lines.length * lineHeight - lineSpacing;
 
         let startY;
         if (position === 'center') {
@@ -119,14 +175,12 @@ function drawFrame() {
             startY = canvas.height - totalBlockHeight - 60 + fontSize / 2;
         }
 
-        activeLines.forEach((line, index) => {
-            const yPos = startY + (index * lineHeight);
+        activeItem.lines.forEach((line, index) => {
+            const yPos = startY + (index * lineHeight) + yOffset;
             ctx.fillText(line, canvas.width / 2, yPos);
         });
 
-        ctx.shadowBlur = 0;
-        ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = 0;
+        ctx.restore();
     }
 
     requestAnimationFrame(drawFrame);
@@ -136,10 +190,11 @@ drawFrame();
 // ৫. ভিডিও এক্সপোর্ট ও ডাউনলোড
 exportBtn.addEventListener('click', () => {
     if (!mediaPlayer.src) return alert("আগে অডিও বা ভিডিও আপলোড করুন!");
+    if (syncedData.length === 0) return alert("আগে গানের সাথে লিরিক্স সিঙ্ক করুন!");
     
     mediaPlayer.currentTime = 0;
     mediaPlayer.play();
-    statusText.innerText = "ভিডিও রেকর্ড হচ্ছে... শেষ হওয়া পর্যন্ত অপেক্ষা করুন।";
+    statusText.innerText = "ভিডিও রেকর্ড হচ্ছে... অডিও শেষ হওয়া পর্যন্ত অপেক্ষা করুন।";
 
     const canvasStream = canvas.captureStream(30);
     
@@ -167,7 +222,7 @@ exportBtn.addEventListener('click', () => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'stanza-video.webm';
+        a.download = 'animated-lyrics-video.webm';
         a.click();
         statusText.innerText = "ডাউনলোড সম্পন্ন হয়েছে!";
     };
