@@ -2,90 +2,136 @@
 <html lang="bn">
 <head>
     <meta charset="UTF-8">
-    <title>Custom Stanza & Subtitle Video Creator</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Stanza & Lyrics Video Creator</title>
+    <!-- Google Fonts থেকে সুন্দর বাংলা ও ইংরেজি ফন্ট লোড করা হলো -->
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    
     <style>
         body {
-            font-family: 'SolaimanLipi', 'Kalpurush', Arial, sans-serif;
-            background-color: #121212;
+            font-family: 'Hind Siliguri', sans-serif;
+            background-color: #0f1115;
             color: #ffffff;
             margin: 0;
-            padding: 20px;
+            padding: 15px;
             display: flex;
             flex-direction: column;
             align-items: center;
         }
-        h2 { color: #4CAF50; margin-bottom: 15px; }
+        h2 { color: #00e676; margin-bottom: 15px; text-align: center; }
         .container {
             display: flex;
             gap: 20px;
-            max-width: 1200px;
+            max-width: 1250px;
             width: 100%;
             flex-wrap: wrap;
         }
         .controls, .preview {
-            background: #1e1e1e;
+            background: #1a1d24;
             padding: 20px;
-            border-radius: 10px;
+            border-radius: 12px;
             flex: 1;
-            min-width: 340px;
+            min-width: 320px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
         }
-        label { display: block; margin-top: 12px; font-weight: bold; color: #bbb; font-size: 14px; }
+        label { display: block; margin-top: 12px; font-weight: 600; color: #b0b8c4; font-size: 14px; }
         input[type="file"], textarea, select, input[type="number"], input[type="color"] {
             width: 100%;
-            padding: 8px;
+            padding: 9px;
             margin-top: 5px;
-            background: #2c2c2c;
-            border: 1px solid #444;
+            background: #252932;
+            border: 1px solid #383e4c;
             color: white;
-            border-radius: 5px;
+            border-radius: 6px;
             box-sizing: border-box;
+            font-family: inherit;
         }
-        textarea { height: 180px; font-size: 15px; line-height: 1.5; }
+        textarea { height: 160px; font-size: 15px; line-height: 1.5; }
         .row { display: flex; gap: 10px; }
         .row > div { flex: 1; }
+        .btn-group { display: flex; gap: 10px; margin-top: 15px; }
         button {
-            margin-top: 15px;
-            padding: 10px 15px;
+            padding: 12px 15px;
             border: none;
-            border-radius: 5px;
+            border-radius: 6px;
             cursor: pointer;
             font-size: 15px;
             font-weight: bold;
             width: 100%;
+            transition: 0.2s;
+            font-family: inherit;
         }
-        .btn-sync { background-color: #2196F3; color: white; }
-        .btn-sync:hover { background-color: #0b7dda; }
-        .btn-export { background-color: #4CAF50; color: white; }
-        .btn-export:hover { background-color: #45a049; }
+        .btn-sync { background-color: #2979ff; color: white; flex: 2; }
+        .btn-sync:hover { background-color: #1565c0; }
+        .btn-reset { background-color: #ff5252; color: white; flex: 1; }
+        .btn-reset:hover { background-color: #d32f2f; }
+        .btn-export { background-color: #00c853; color: white; margin-top: 10px; }
+        .btn-export:hover { background-color: #009624; }
         canvas {
             width: 100%;
             background: #000;
             border-radius: 8px;
             border: 1px solid #333;
         }
-        video { width: 100%; margin-top: 10px; }
-        .status { margin-top: 10px; color: #ffeb3b; font-size: 14px; }
-        .hint { font-size: 12px; color: #888; margin-top: 4px; }
+        video { width: 100%; margin-top: 10px; border-radius: 6px; }
+        .status { margin-top: 12px; color: #ffd740; font-size: 14px; background: #252932; padding: 8px; border-radius: 6px; }
+        .hint { font-size: 12px; color: #8a94a6; margin-top: 4px; }
+        .sync-list {
+            margin-top: 12px;
+            max-height: 140px;
+            overflow-y: auto;
+            background: #13151a;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+        .sync-item { padding: 4px 6px; border-bottom: 1px solid #252932; display: flex; justify-content: space-between; }
     </style>
 </head>
 <body>
 
-    <h2>🎬 কাস্টম স্তবক (Stanza) ও সাবটাইটেল ভিডিও মেকার</h2>
+    <h2>🎬 প্রো লিরিক্স ও স্তবক অ্যানিমেশন মেকার</h2>
 
     <div class="container">
         <!-- বাম পাশ: কন্ট্রোল প্যানেল -->
         <div class="controls">
-            <label>১. অডিও বা ভিডিও ফাইল আপলোড করুন:</label>
+            <label>১. MP3 অডিও বা MP4 ভিডিও আপলোড করুন:</label>
             <input type="file" id="mediaInput" accept="audio/*,video/*">
 
-            <label>২. কবিতা বা লিরিক্স লিখুন:</label>
+            <label>২. পুরো লিরিক্স বা কবিতা পেস্ট করুন:</label>
             <textarea id="lyricsInput" placeholder="প্রথম স্তবকের ১ম লাইন&#10;প্রথম স্তবকের ২য় লাইন&#10;&#10;দ্বিতীয় স্তবকের ১ম লাইন&#10;দ্বিতীয় স্তবকের ২য় লাইন"></textarea>
-            <div class="hint">* প্রতিটি স্তবকের পর একটি ফাঁকা লাইন (Double Enter) দিন।</div>
+            <div class="hint">* প্রতিটি স্তবকের মাঝে ১টি ফাঁকা লাইন (Double Enter) রাখুন।</div>
+
+            <div class="row">
+                <div>
+                    <label>ফন্ট স্টাইল (Font Variety):</label>
+                    <select id="fontFamily">
+                        <option value="'Hind Siliguri', sans-serif">Hind Siliguri (আধুনিক ও স্পষ্ট)</option>
+                        <option value="'Noto Serif Bengali', serif">Noto Serif (কবিতা ও সাহিত্য)</option>
+                        <option value="'Tiro Bangla', serif">Tiro Bangla (ক্লাসিক ছাপাখানা)</option>
+                        <option value="'Galada', cursive">Galada (হাতের লেখা / ক্যালিগ্রাফি)</option>
+                        <option value="'Atma', cursive">Atma (শৈল্পিক ও নরম)</option>
+                        <option value="'Mina', sans-serif">Mina (বোল্ড ও স্টাইলিশ)</option>
+                        <option value="'SolaimanLipi', Arial, sans-serif">SolaimanLipi (ডিফল্ট)</option>
+                    </select>
+                </div>
+                <div>
+                    <label>টেক্সট অ্যানিমেশন:</label>
+                    <select id="animationType">
+                        <option value="slideUp">Slide Up + Fade (নিচ থেকে উঠবে)</option>
+                        <option value="fade">Smooth Fade In (ধীরে ভাসবে)</option>
+                        <option value="zoom">Zoom In (বড় হয়ে আসবে)</option>
+                        <option value="none">No Animation (সাধারণ)</option>
+                    </select>
+                </div>
+            </div>
 
             <div class="row">
                 <div>
                     <label>ফন্ট সাইজ (px):</label>
-                    <input type="number" id="fontSize" value="36">
+                    <input type="number" id="fontSize" value="38">
                 </div>
                 <div>
                     <label>লাইন স্পেসিং (গ্যাপ):</label>
@@ -103,10 +149,10 @@
                     </select>
                 </div>
                 <div>
-                    <label>ফন্ট স্টাইল:</label>
+                    <label>টেক্সটের ওজন (Weight):</label>
                     <select id="fontWeight">
-                        <option value="bold">Bold (মোটা)</option>
-                        <option value="normal">Normal (সাধারণ)</option>
+                        <option value="700">Bold (মোটা)</option>
+                        <option value="400">Normal (সাধারণ)</option>
                     </select>
                 </div>
             </div>
@@ -118,13 +164,19 @@
                 </div>
                 <div>
                     <label>ব্যাকগ্রাউন্ড রঙ (অডিওর জন্য):</label>
-                    <input type="color" id="bgColor" value="#1a472a">
+                    <input type="color" id="bgColor" value="#122620">
                 </div>
             </div>
 
-            <button class="btn-sync" id="syncBtn">⏱️ পরের স্তবক সিঙ্ক করুন (Spacebar)</button>
+            <div class="btn-group">
+                <button class="btn-sync" id="syncBtn">⏱️ পরের স্তবক সিঙ্ক করুন (Spacebar)</button>
+                <button class="btn-reset" id="resetBtn">🔄 রিসেট</button>
+            </div>
+            
             <button class="btn-export" id="exportBtn">💾 ভিডিও রেকর্ড ও ডাউনলোড করুন</button>
-            <div class="status" id="statusText">স্ট্যাটাস: মিডিয়া ফাইল আপলোড করুন</div>
+            <div class="status" id="statusText">স্ট্যাটাস: মিডিয়া ফাইল আপলোড করে Play চাপুন।</div>
+            
+            <div class="sync-list" id="syncList">সিঙ্ক করা সময়ের তালিকা এখানে দেখা যাবে...</div>
         </div>
 
         <!-- ডান পাশ: প্রিভিউ প্যানেল -->
@@ -134,7 +186,6 @@
         </div>
     </div>
 
-    <!-- জাভাস্ক্রিপ্ট ফাইল লিংক করা হলো -->
     <script src="app.js"></script>
 </body>
 </html>
